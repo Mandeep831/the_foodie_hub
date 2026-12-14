@@ -41,3 +41,10 @@ model Review {
 
   recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 }
+
+model User {
+  id            String   @id // Clerk user ID
+  activityCount Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

@@ -1,6 +1,16 @@
 
 import { useState, useEffect } from "react";
 import "./App.css";
+import AuthStatus from "./components/AuthStatus";
+
+import {
+  Show,
+  SignInButton,
+  SignUpButton,
+  UserButton,
+} from "@clerk/react";
+
+import { useUserActivity } from "./hooks/useUserActivity";
 
 import {
   Routes,
@@ -18,7 +28,6 @@ import IngredientsList, {
 } from "./components/ingredients/IngredientsList";
 
 import { ingredientService } from "./services/ingredientService";
-
 import Reviews from "./components/Reviews/review";
 
 function App() {
@@ -41,8 +50,12 @@ function App() {
   const [ingredientsData, setIngredientsData] =
     useState<RecipeIngredients[]>([]);
 
-  const [activityCount, setActivityCount] =
-    useState(0);
+  const { activityCount, increaseActivity } = useUserActivity();
+
+  const [ingredientsActivityCount, setIngredientsActivityCount] =
+  useState(0);
+  const [reviewsActivityCount, setReviewsActivityCount] =
+  useState(0);
 
   useEffect(() => {
     const loadIngredients = async () => {
@@ -52,10 +65,7 @@ function App() {
 
         setIngredientsData(ingredients);
       } catch (error) {
-        console.error(
-          "Failed to load ingredients:",
-          error
-        );
+        console.error("Failed to load ingredients:", error);
       }
     };
 
@@ -66,15 +76,29 @@ function App() {
     <>
       <header>
         <h1>FoodieHub</h1>
+        <AuthStatus />
 
         <nav>
           <Link to="/recipes">Recipes</Link>
           {" | "}
-          <Link to="/ingredients">
-            Ingredients
-          </Link>
+          <Link to="/ingredients">Ingredients</Link>
           {" | "}
           <Link to="/reviews">Reviews</Link>
+          {" | "}
+
+          <Show when="signed-out">
+            <SignInButton mode="modal">
+              <button type="button">Login</button>
+            </SignInButton>
+
+            <SignUpButton mode="modal">
+              <button type="button">Sign Up</button>
+            </SignUpButton>
+          </Show>
+
+          <Show when="signed-in">
+            <UserButton />
+          </Show>
         </nav>
       </header>
 
@@ -82,12 +106,7 @@ function App() {
         <Routes>
           <Route
             path="/"
-            element={
-              <Navigate
-                to="/recipes"
-                replace
-              />
-            }
+            element={<Navigate to="/recipes" replace />}
           />
 
           <Route
@@ -102,7 +121,7 @@ function App() {
                 setIngredientsData={setIngredientsData}
                 reviews={reviews}
                 activityCount={activityCount}
-                setActivityCount={setActivityCount}
+                increaseActivity={increaseActivity}
               />
             }
           />
@@ -113,8 +132,8 @@ function App() {
               <IngredientsList
                 ingredientsData={ingredientsData}
                 setIngredientsData={setIngredientsData}
-                activityCount={activityCount}
-                setActivityCount={setActivityCount}
+                activityCount={ingredientsActivityCount}
+                setActivityCount={setIngredientsActivityCount}
               />
             }
           />
@@ -130,20 +149,15 @@ function App() {
                 recipes={recipes}
                 loading={reviewsLoading}
                 error={reviewsError}
-                activityCount={activityCount}
-                setActivityCount={setActivityCount}
+                activityCount={reviewsActivityCount}
+                setActivityCount={setReviewsActivityCount}
               />
             }
           />
 
           <Route
             path="*"
-            element={
-              <Navigate
-                to="/recipes"
-                replace
-              />
-            }
+            element={<Navigate to="/recipes" replace />}
           />
         </Routes>
       </main>
