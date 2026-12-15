@@ -20,9 +20,7 @@ interface RecipeListProps {
   >;
   reviews: Review[];
   activityCount: number;
-  setActivityCount: React.Dispatch<
-    React.SetStateAction<number>
-  >;
+  increaseActivity: () => Promise<void>;
 }
 
 function RecipeList({
@@ -34,7 +32,7 @@ function RecipeList({
   setIngredientsData,
   reviews,
   activityCount,
-  setActivityCount,
+  increaseActivity,
 }: RecipeListProps) {
   const [selectedRecipe, setSelectedRecipe] =
     useState<number | null>(null);
@@ -47,8 +45,7 @@ function RecipeList({
 
       <button
         type="button"
-        onClick={() =>
-          setActivityCount((count) => count + 1)
+        onClick={() => void increaseActivity()
         }
       >
         Increase Activity

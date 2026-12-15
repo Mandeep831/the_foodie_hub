@@ -21,10 +21,7 @@ interface ReviewsProps {
   ) => Promise<void>;
 
   activityCount: number;
-
-  setActivityCount: React.Dispatch<
-    React.SetStateAction<number>
-  >;
+  increaseActivity: () => Promise<void>;
 
   recipes: {
     id: number;
@@ -41,7 +38,7 @@ function Reviews({
   removeReview,
   updateReview,
   activityCount,
-  setActivityCount,
+  increaseActivity,
   recipes,
   loading,
   error,
@@ -102,9 +99,7 @@ function Reviews({
 
       <button
         type="button"
-        onClick={() =>
-          setActivityCount((currentCount) => currentCount + 1)
-        }
+        onClick={() => void increaseActivity()}
       >
         Increase Activity
       </button>
