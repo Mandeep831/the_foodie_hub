@@ -22,9 +22,7 @@ export {
 
 interface IngredientsListProps {
   activityCount: number;
-  setActivityCount: React.Dispatch<
-    React.SetStateAction<number>
-  >;
+  increaseActivity: () => Promise<void>;
 
   ingredientsData: RecipeIngredients[];
 
@@ -35,7 +33,7 @@ interface IngredientsListProps {
 
 function IngredientsList({
   activityCount,
-  setActivityCount,
+  increaseActivity,
   ingredientsData,
   setIngredientsData,
 }: IngredientsListProps) {
@@ -114,9 +112,7 @@ function IngredientsList({
 
       <button
         type="button"
-        onClick={() =>
-          setActivityCount((count) => count + 1)
-        }
+        onClick={() => void increaseActivity()}
       >
         Increase Activity
       </button>
