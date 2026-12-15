@@ -1,4 +1,3 @@
-
 import type { RecipeIngredients } from "../data/ingredients";
 
 const RECIPES_API_URL =
@@ -40,14 +39,16 @@ class IngredientRepository {
   }
 
   async create(
-    recipe: RecipeIngredients
+    recipe: RecipeIngredients,
+    token: string
   ): Promise<RecipeIngredients> {
-    return this.update(recipe.recipeName, recipe);
+    return this.update(recipe.recipeName, recipe, token);
   }
 
   async update(
     recipeName: string,
-    updatedRecipe: RecipeIngredients
+    updatedRecipe: RecipeIngredients,
+    token: string
   ): Promise<RecipeIngredients> {
     const response = await fetch(
       `${INGREDIENTS_API_URL}/${encodeURIComponent(recipeName)}`,
@@ -55,12 +56,17 @@ class IngredientRepository {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ingredients: updatedRecipe.ingredients,
         }),
       }
     );
+
+    if (response.status === 401) {
+      throw new Error("Please sign in to manage ingredients.");
+    }
 
     if (!response.ok) {
       throw new Error("Failed to update recipe ingredients.");
@@ -69,13 +75,17 @@ class IngredientRepository {
     return response.json();
   }
 
-  async delete(recipeName: string): Promise<boolean> {
+  async delete(
+    recipeName: string,
+    token: string
+  ): Promise<boolean> {
     const response = await fetch(
       `${INGREDIENTS_API_URL}/${encodeURIComponent(recipeName)}`,
       {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ ingredients: [] }),
       }
@@ -83,6 +93,10 @@ class IngredientRepository {
 
     if (response.status === 404) {
       return false;
+    }
+
+    if (response.status === 401) {
+      throw new Error("Please sign in to remove ingredients.");
     }
 
     if (!response.ok) {

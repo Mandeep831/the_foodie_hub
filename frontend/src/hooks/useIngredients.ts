@@ -1,4 +1,4 @@
-
+import { useAuth } from "@clerk/react";
 import { useEffect, useState } from "react";
 
 import {
@@ -10,12 +10,28 @@ import type {
 } from "../data/ingredients";
 
 export function useIngredients() {
+  const { isSignedIn, getToken } = useAuth();
+
   const [ingredientsData, setIngredientsData] =
     useState<RecipeIngredients[]>([]);
 
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState("");
+
+  const getSessionToken = async (): Promise<string> => {
+    if (!isSignedIn) {
+      throw new Error("Please sign in to manage ingredients.");
+    }
+
+    const token = await getToken();
+
+    if (!token) {
+      throw new Error("Unable to authenticate your session.");
+    }
+
+    return token;
+  };
 
   const refreshIngredients = async () => {
     try {
@@ -53,8 +69,13 @@ export function useIngredients() {
   const addRecipeIngredients = async (
     recipe: RecipeIngredients
   ) => {
+    const token = await getSessionToken();
+
     const created =
-      await ingredientService.addIngredients(recipe);
+      await ingredientService.addIngredients(
+        recipe,
+        token
+      );
 
     await refreshIngredients();
 
@@ -65,10 +86,13 @@ export function useIngredients() {
     recipeName: string,
     recipe: RecipeIngredients
   ) => {
+    const token = await getSessionToken();
+
     const updated =
       await ingredientService.updateIngredients(
         recipeName,
-        recipe
+        recipe,
+        token
       );
 
     await refreshIngredients();
@@ -79,8 +103,13 @@ export function useIngredients() {
   const removeRecipeIngredients = async (
     recipeName: string
   ) => {
+    const token = await getSessionToken();
+
     const removed =
-      await ingredientService.removeIngredients(recipeName);
+      await ingredientService.removeIngredients(
+        recipeName,
+        token
+      );
 
     if (removed) {
       await refreshIngredients();

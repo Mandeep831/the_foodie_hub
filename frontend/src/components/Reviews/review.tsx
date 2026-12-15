@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { useAuth } from "@clerk/react";
 import AddReviewForm from "./AddReviewForm";
 import type { Review } from "../../data/reviews";
 import type { ReviewInput } from "../../repositories/reviewRepository";
@@ -21,10 +21,7 @@ interface ReviewsProps {
   ) => Promise<void>;
 
   activityCount: number;
-
-  setActivityCount: React.Dispatch<
-    React.SetStateAction<number>
-  >;
+  increaseActivity: () => Promise<void>;
 
   recipes: {
     id: number;
@@ -41,12 +38,17 @@ function Reviews({
   removeReview,
   updateReview,
   activityCount,
-  setActivityCount,
+  increaseActivity,
   recipes,
   loading,
   error,
 }: ReviewsProps) {
+  const { isLoaded, isSignedIn, userId } = useAuth();
+
   const [actionError, setActionError] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editedComment, setEditedComment] = useState("");
+  const [editedRating, setEditedRating] = useState(5);
 
   const groupedReviews = recipes.map((recipe) => ({
     ...recipe,
@@ -54,6 +56,21 @@ function Reviews({
       (review) => review.recipeName === recipe.name
     ),
   }));
+
+  function isOwner(review: Review): boolean {
+    return Boolean(
+      isSignedIn &&
+      userId &&
+      review.userId === userId
+    );
+  }
+
+  function startEditing(review: Review) {
+    setActionError("");
+    setEditingId(review.id);
+    setEditedComment(review.comment);
+    setEditedRating(review.rating);
+  }
 
   async function handleRemove(id: number) {
     try {
@@ -80,11 +97,13 @@ function Reviews({
         {
           recipeId,
           reviewer: review.reviewer,
-          rating: review.rating,
-          comment: review.comment,
+          rating: editedRating,
+          comment: editedComment,
         },
         review.recipeName
       );
+
+      setEditingId(null);
     } catch (error) {
       setActionError(
         error instanceof Error
@@ -102,17 +121,24 @@ function Reviews({
 
       <button
         type="button"
-        onClick={() =>
-          setActivityCount((currentCount) => currentCount + 1)
-        }
+        onClick={() => void increaseActivity()}
       >
         Increase Activity
       </button>
 
-      <AddReviewForm
-        addReview={addReview}
-        recipes={recipes}
-      />
+      {!isLoaded && <p>Checking authentication...</p>}
+
+      {isLoaded && isSignedIn && (
+        <AddReviewForm
+          key={userId}
+          addReview={addReview}
+          recipes={recipes}
+        />
+      )}
+
+      {isLoaded && !isSignedIn && (
+        <p>Please sign in to add or manage your reviews.</p>
+      )}
 
       {loading && <p>Loading reviews...</p>}
 
@@ -139,27 +165,80 @@ function Reviews({
                       <strong>{review.reviewer}</strong>
                       {" - "}
                       {review.rating}/5
+
+                      {isOwner(review) && " (Your review)"}
                     </p>
 
-                    <p>{review.comment}</p>
+                    {isOwner(review) &&
+                    editingId === review.id ? (
+                      <>
+                        <select
+                          aria-label="Edit rating"
+                          value={editedRating}
+                          onChange={(event) =>
+                            setEditedRating(
+                              Number(event.target.value)
+                            )
+                          }
+                        >
+                          <option value={1}>1</option>
+                          <option value={2}>2</option>
+                          <option value={3}>3</option>
+                          <option value={4}>4</option>
+                          <option value={5}>5</option>
+                        </select>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleRemove(review.id)
-                      }
-                    >
-                      Remove Review
-                    </button>
+                        <input
+                          type="text"
+                          aria-label="Edit review comment"
+                          value={editedComment}
+                          onChange={(event) =>
+                            setEditedComment(event.target.value)
+                          }
+                        />
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleUpdate(review, recipe.id)
-                      }
-                    >
-                      Save Review
-                    </button>
+                        <button
+                          type="button"
+                          disabled={!editedComment.trim()}
+                          onClick={() =>
+                            void handleUpdate(review, recipe.id)
+                          }
+                        >
+                          Save Review
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p>{review.comment}</p>
+
+                        {isOwner(review) && (
+                          <button
+                            type="button"
+                            onClick={() => startEditing(review)}
+                          >
+                            Edit Review
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {isOwner(review) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleRemove(review.id)
+                        }
+                      >
+                        Remove Review
+                      </button>
+                    )}
                   </div>
                 ))
               ) : (

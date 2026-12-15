@@ -1,6 +1,14 @@
 
 import { useState, useEffect } from "react";
 import "./App.css";
+import AuthStatus from "./components/AuthStatus";
+
+import {
+  Show,
+  SignInButton,
+  SignUpButton,
+  UserButton,
+} from "@clerk/react";
 
 import {
   Routes,
@@ -12,13 +20,13 @@ import {
 import RecipeList from "./components/recipeList/RecipeList";
 import { useRecipes } from "./hooks/useRecipes";
 import { useReviews } from "./hooks/useReviews";
+import { useUserActivity } from "./hooks/useUserActivity";
 
 import IngredientsList, {
   type RecipeIngredients,
 } from "./components/ingredients/IngredientsList";
 
 import { ingredientService } from "./services/ingredientService";
-
 import Reviews from "./components/Reviews/review";
 
 function App() {
@@ -41,8 +49,9 @@ function App() {
   const [ingredientsData, setIngredientsData] =
     useState<RecipeIngredients[]>([]);
 
-  const [activityCount, setActivityCount] =
-    useState(0);
+  // One shared activity counter for all pages
+  const { activityCount, increaseActivity } =
+    useUserActivity();
 
   useEffect(() => {
     const loadIngredients = async () => {
@@ -66,15 +75,29 @@ function App() {
     <>
       <header>
         <h1>FoodieHub</h1>
+        <AuthStatus />
 
         <nav>
           <Link to="/recipes">Recipes</Link>
           {" | "}
-          <Link to="/ingredients">
-            Ingredients
-          </Link>
+          <Link to="/ingredients">Ingredients</Link>
           {" | "}
           <Link to="/reviews">Reviews</Link>
+          {" | "}
+
+          <Show when="signed-out">
+            <SignInButton mode="modal">
+              <button type="button">Login</button>
+            </SignInButton>
+
+            <SignUpButton mode="modal">
+              <button type="button">Sign Up</button>
+            </SignUpButton>
+          </Show>
+
+          <Show when="signed-in">
+            <UserButton />
+          </Show>
         </nav>
       </header>
 
@@ -83,10 +106,7 @@ function App() {
           <Route
             path="/"
             element={
-              <Navigate
-                to="/recipes"
-                replace
-              />
+              <Navigate to="/recipes" replace />
             }
           />
 
@@ -102,7 +122,7 @@ function App() {
                 setIngredientsData={setIngredientsData}
                 reviews={reviews}
                 activityCount={activityCount}
-                setActivityCount={setActivityCount}
+                increaseActivity={increaseActivity}
               />
             }
           />
@@ -114,7 +134,7 @@ function App() {
                 ingredientsData={ingredientsData}
                 setIngredientsData={setIngredientsData}
                 activityCount={activityCount}
-                setActivityCount={setActivityCount}
+                increaseActivity={increaseActivity}
               />
             }
           />
@@ -127,11 +147,11 @@ function App() {
                 addReview={addReview}
                 removeReview={removeReview}
                 updateReview={updateReview}
+                activityCount={activityCount}
+                increaseActivity={increaseActivity}
                 recipes={recipes}
                 loading={reviewsLoading}
                 error={reviewsError}
-                activityCount={activityCount}
-                setActivityCount={setActivityCount}
               />
             }
           />
@@ -139,10 +159,7 @@ function App() {
           <Route
             path="*"
             element={
-              <Navigate
-                to="/recipes"
-                replace
-              />
+              <Navigate to="/recipes" replace />
             }
           />
         </Routes>

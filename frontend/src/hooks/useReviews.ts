@@ -1,10 +1,12 @@
-
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
 import { reviewService } from "../services/reviewService";
 import type { Review } from "../data/reviews";
 import type { ReviewInput } from "../repositories/reviewRepository";
 
 export function useReviews() {
+  const { getToken, isSignedIn } = useAuth();
+
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -28,13 +30,30 @@ export function useReviews() {
     void loadReviews();
   }, []);
 
+  async function getSessionToken(): Promise<string> {
+    if (!isSignedIn) {
+      throw new Error("Please sign in to manage reviews.");
+    }
+
+    const token = await getToken();
+
+    if (!token) {
+      throw new Error("Unable to authenticate your session.");
+    }
+
+    return token;
+  }
+
   async function addReview(
     review: ReviewInput,
     recipeName: string
   ): Promise<void> {
+    const token = await getSessionToken();
+
     const createdReview = await reviewService.addReview(
       review,
-      recipeName
+      recipeName,
+      token
     );
 
     setReviews((currentReviews) => [
@@ -44,7 +63,12 @@ export function useReviews() {
   }
 
   async function removeReview(id: number): Promise<void> {
-    const deleted = await reviewService.deleteReview(id);
+    const token = await getSessionToken();
+
+    const deleted = await reviewService.deleteReview(
+      id,
+      token
+    );
 
     if (deleted) {
       setReviews((currentReviews) =>
@@ -58,10 +82,13 @@ export function useReviews() {
     updatedReview: ReviewInput,
     recipeName: string
   ): Promise<void> {
+    const token = await getSessionToken();
+
     const updated = await reviewService.updateReview(
       id,
       updatedReview,
-      recipeName
+      recipeName,
+      token
     );
 
     if (updated) {

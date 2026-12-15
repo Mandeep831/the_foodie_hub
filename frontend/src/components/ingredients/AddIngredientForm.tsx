@@ -1,5 +1,6 @@
-
 import { useState } from "react";
+import { useAuth } from "@clerk/react";
+
 import type {
   Dispatch,
   FormEvent,
@@ -25,6 +26,8 @@ function AddIngredientForm({
   ingredientsData,
   setIngredientsData,
 }: AddIngredientFormProps) {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+
   const [recipeName, setRecipeName] = useState("");
   const [ingredientName, setIngredientName] =
     useState("");
@@ -38,6 +41,11 @@ function AddIngredientForm({
   ) => {
     event.preventDefault();
     setError("");
+
+    if (!isSignedIn) {
+      setError("Please sign in to add ingredients.");
+      return;
+    }
 
     if (
       !recipeName ||
@@ -71,10 +79,17 @@ function AddIngredientForm({
     try {
       setLoading(true);
 
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error("Unable to authenticate your session.");
+      }
+
       const savedRecipe =
         await ingredientService.updateIngredients(
           recipeName,
-          updatedRecipe
+          updatedRecipe,
+          token
         );
 
       setIngredientsData((previousData) =>
@@ -100,6 +115,14 @@ function AddIngredientForm({
       setLoading(false);
     }
   };
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return <p>Please sign in to add ingredients.</p>;
+  }
 
   return (
     <form
@@ -144,7 +167,11 @@ function AddIngredientForm({
         }
       />
 
-      {error && <p className="error-message">{error}</p>}
+      {error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
 
       <button type="submit" disabled={loading}>
         {loading ? "Saving..." : "Add Ingredient"}

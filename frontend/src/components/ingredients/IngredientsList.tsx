@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { useAuth } from "@clerk/react";
 import IngredientSearchForm from "./IngredientSearchForm";
 import AddIngredientForm from "./AddIngredientForm";
 
@@ -22,9 +22,7 @@ export {
 
 interface IngredientsListProps {
   activityCount: number;
-  setActivityCount: React.Dispatch<
-    React.SetStateAction<number>
-  >;
+  increaseActivity: () => Promise<void>;
 
   ingredientsData: RecipeIngredients[];
 
@@ -35,13 +33,17 @@ interface IngredientsListProps {
 
 function IngredientsList({
   activityCount,
-  setActivityCount,
+  increaseActivity,
   ingredientsData,
   setIngredientsData,
 }: IngredientsListProps) {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const canManageIngredients = isLoaded && isSignedIn;
 
   const filteredRecipes = searchTerm.trim()
     ? ingredientsData.filter((recipe) =>
@@ -58,6 +60,11 @@ function IngredientsList({
     ingredientName: string
   ) => {
     setError("");
+
+    if (!canManageIngredients) {
+      setError("Please sign in to manage ingredients.");
+      return;
+    }
 
     const recipe = ingredientsData.find(
       (item) => item.recipeName === recipeName
@@ -78,10 +85,17 @@ function IngredientsList({
     try {
       setLoading(true);
 
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error("Unable to authenticate your session.");
+      }
+
       const savedRecipe =
         await ingredientService.updateIngredients(
           recipeName,
-          updatedRecipe
+          updatedRecipe,
+          token
         );
 
       setIngredientsData((previousData) =>
@@ -114,9 +128,7 @@ function IngredientsList({
 
       <button
         type="button"
-        onClick={() =>
-          setActivityCount((count) => count + 1)
-        }
+        onClick={() => void increaseActivity()}
       >
         Increase Activity
       </button>
@@ -126,13 +138,19 @@ function IngredientsList({
         setSearchTerm={setSearchTerm}
       />
 
-      <AddIngredientForm
-        ingredientsData={ingredientsData}
-        setIngredientsData={setIngredientsData}
-      />
+      {canManageIngredients ? (
+        <AddIngredientForm
+          ingredientsData={ingredientsData}
+          setIngredientsData={setIngredientsData}
+        />
+      ) : isLoaded ? (
+        <p>Please sign in to add or manage ingredients.</p>
+      ) : null}
 
       {error && (
-        <p className="error-message">{error}</p>
+        <p className="error-message" role="alert">
+          {error}
+        </p>
       )}
 
       <div className="ingredient-cards">
@@ -151,18 +169,22 @@ function IngredientsList({
 
                     <p>{ingredient.description}</p>
 
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() =>
-                        handleRemoveIngredient(
-                          recipe.recipeName,
-                          ingredient.name
-                        )
-                      }
-                    >
-                      {loading ? "Saving..." : "Remove Ingredient"}
-                    </button>
+                    {canManageIngredients && (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() =>
+                          handleRemoveIngredient(
+                            recipe.recipeName,
+                            ingredient.name
+                          )
+                        }
+                      >
+                        {loading
+                          ? "Saving..."
+                          : "Remove Ingredient"}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

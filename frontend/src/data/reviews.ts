@@ -1,5 +1,6 @@
 export interface Review {
   id: number;
+  userId?: string | null;
   recipeName: string;
   reviewer: string;
   rating: number;

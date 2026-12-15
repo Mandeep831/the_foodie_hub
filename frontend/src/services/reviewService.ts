@@ -49,27 +49,34 @@ export const reviewService = {
 
   async addReview(
     review: ReviewInput,
-    recipeName: string
+    recipeName: string,
+    token: string
   ): Promise<Review> {
     return reviewRepository.create(
       validateReview(review),
-      recipeName
+      recipeName,
+      token
     );
   },
 
   async updateReview(
     id: number,
     review: ReviewInput,
-    recipeName: string
+    recipeName: string,
+    token: string
   ): Promise<Review | undefined> {
     return reviewRepository.update(
       id,
       validateReview(review),
-      recipeName
+      recipeName,
+      token
     );
   },
 
-  async deleteReview(id: number): Promise<boolean> {
-    return reviewRepository.delete(id);
+  async deleteReview(
+    id: number,
+    token: string
+  ): Promise<boolean> {
+    return reviewRepository.delete(id, token);
   },
 };
