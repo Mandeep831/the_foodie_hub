@@ -15,18 +15,26 @@ export const getReviewById = (id: number) => {
   });
 };
 
-export const createReview = (
+export const createReview = async (
   recipeId: number,
   reviewer: string,
   rating: number,
-  comment: string
+  comment: string,
+  userId: string
 ) => {
+  await prisma.user.upsert({
+    where: { id: userId },
+    update: {},
+    create: { id: userId },
+  });
+
   return prisma.review.create({
     data: {
       recipeId,
       reviewer,
       rating,
       comment,
+      userId,
     },
   });
 };
@@ -36,10 +44,11 @@ export const updateReview = (
   recipeId: number,
   reviewer: string,
   rating: number,
-  comment: string
+  comment: string,
+  userId: string
 ) => {
   return prisma.review.update({
-    where: { id },
+    where: { id, userId },
     data: {
       recipeId,
       reviewer,
@@ -49,8 +58,11 @@ export const updateReview = (
   });
 };
 
-export const deleteReview = (id: number) => {
+export const deleteReview = (
+  id: number,
+  userId: string
+) => {
   return prisma.review.delete({
-    where: { id },
+    where: { id, userId },
   });
 };

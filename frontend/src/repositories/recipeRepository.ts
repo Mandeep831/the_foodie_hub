@@ -26,12 +26,22 @@ export const recipeRepository = {
     return response.json();
   },
 
-  async create(recipe: Omit<Recipe, "id">): Promise<Recipe> {
+  async create(
+    recipe: Omit<Recipe, "id">,
+    token: string
+  ): Promise<Recipe> {
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(recipe),
     });
+
+    if (response.status === 401) {
+      throw new Error("Please sign in to add a recipe");
+    }
 
     if (!response.ok) {
       throw new Error("Failed to create recipe");
@@ -42,16 +52,24 @@ export const recipeRepository = {
 
   async update(
     id: number,
-    updatedRecipe: Recipe
+    updatedRecipe: Recipe,
+    token: string
   ): Promise<Recipe> {
     const response = await fetch(`${API_URL}/${id}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify({
         name: updatedRecipe.name,
         description: updatedRecipe.description,
       }),
     });
+
+    if (response.status === 401) {
+      throw new Error("Please sign in to edit a recipe");
+    }
 
     if (!response.ok) {
       throw new Error("Failed to update recipe");
@@ -60,12 +78,22 @@ export const recipeRepository = {
     return response.json();
   },
 
-  async delete(id: number): Promise<boolean> {
+  async delete(
+    id: number,
+    token: string
+  ): Promise<boolean> {
     const response = await fetch(`${API_URL}/${id}`, {
       method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     });
 
     if (response.status === 404) return false;
+
+    if (response.status === 401) {
+      throw new Error("Please sign in to delete a recipe");
+    }
 
     if (!response.ok) {
       throw new Error("Failed to delete recipe");

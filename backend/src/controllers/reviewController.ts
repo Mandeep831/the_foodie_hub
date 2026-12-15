@@ -1,5 +1,5 @@
-
 import type { Request, Response } from "express";
+import { getAuth } from "@clerk/express";
 import * as reviewService from "../services/reviewService.js";
 
 export const getAllReviews = async (
@@ -48,13 +48,23 @@ export const createReview = async (
   res: Response
 ) => {
   try {
+    const { userId } = getAuth(req);
+
+    if (!userId) {
+      res.status(401).json({
+        message: "You must sign in to add a review",
+      });
+      return;
+    }
+
     const { recipeId, reviewer, rating, comment } = req.body;
 
     const review = await reviewService.createReview(
       recipeId,
       reviewer,
       rating,
-      comment
+      comment,
+      userId
     );
 
     res.status(201).json(review);
@@ -72,6 +82,15 @@ export const updateReview = async (
   res: Response
 ) => {
   try {
+    const { userId } = getAuth(req);
+
+    if (!userId) {
+      res.status(401).json({
+        message: "You must sign in to edit a review",
+      });
+      return;
+    }
+
     const id = Number(req.params.id);
     const { recipeId, reviewer, rating, comment } = req.body;
 
@@ -84,12 +103,20 @@ export const updateReview = async (
       return;
     }
 
+    if (existingReview.userId !== userId) {
+      res.status(403).json({
+        message: "You can only edit your own reviews",
+      });
+      return;
+    }
+
     const review = await reviewService.updateReview(
       id,
       recipeId,
       reviewer,
       rating,
-      comment
+      comment,
+      userId
     );
 
     res.status(200).json(review);
@@ -107,8 +134,17 @@ export const deleteReview = async (
   res: Response
 ) => {
   try {
-    const id = Number(req.params.id);
-    const review = await reviewService.getReviewById(id);
+    const { userId } = getAuth(req);
+
+    if (!userId) {
+      res.status(401).json({
+        message: "You must sign in to delete a review",
+      });
+      return;
+    }
+
+    const reviewId = Number(req.params.id);
+    const review = await reviewService.getReviewById(reviewId);
 
     if (!review) {
       res.status(404).json({
@@ -117,7 +153,15 @@ export const deleteReview = async (
       return;
     }
 
-    await reviewService.deleteReview(id);
+    if (review.userId !== userId) {
+      res.status(403).json({
+        message: "You can only delete your own reviews",
+      });
+      return;
+    }
+
+    await reviewService.deleteReview(reviewId, userId);
+
     res.status(204).send();
   } catch (error) {
     console.error("Review deletion error:", error);

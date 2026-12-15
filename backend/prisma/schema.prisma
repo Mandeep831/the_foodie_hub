@@ -35,11 +35,15 @@ model RecipeIngredient {
 model Review {
   id       Int    @id @default(autoincrement())
   recipeId Int
+  userId   String?
   reviewer String
   rating   Int
   comment  String
 
   recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
 }
 
 model User {
@@ -47,4 +51,5 @@ model User {
   activityCount Int      @default(0)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  reviews       Review[]
 }
