@@ -13,13 +13,15 @@ export const createReview = async (
   recipeId: number,
   reviewer: string,
   rating: number,
-  comment: string
+  comment: string,
+  userId: string
 ) => {
   return reviewRepository.createReview(
     recipeId,
     reviewer,
     rating,
-    comment
+    comment,
+    userId
   );
 };
 
@@ -28,17 +30,22 @@ export const updateReview = async (
   recipeId: number,
   reviewer: string,
   rating: number,
-  comment: string
+  comment: string,
+  userId: string
 ) => {
   return reviewRepository.updateReview(
     id,
     recipeId,
     reviewer,
     rating,
-    comment
+    comment,
+    userId
   );
 };
 
-export const deleteReview = async (id: number) => {
-  return reviewRepository.deleteReview(id);
+export const deleteReview = async (
+  id: number,
+  userId: string
+) => {
+  return reviewRepository.deleteReview(id, userId);
 };

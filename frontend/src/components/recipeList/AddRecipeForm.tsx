@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuth } from "@clerk/react";
 import type { FormEvent } from "react";
 
 import type { Recipe } from "../../data/recipes";
@@ -14,15 +15,25 @@ interface AddRecipeFormProps {
 
 function AddRecipeForm({
   addRecipe,
-  ingredientsData,
   setIngredientsData,
 }: AddRecipeFormProps) {
+  const { isLoaded, isSignedIn } = useAuth();
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
+    setError("");
+
+    if (!isSignedIn) {
+      setError("Please sign in to add recipes.");
+      return;
+    }
 
     const trimmedName = name.trim();
     const trimmedDescription = description.trim();
@@ -39,15 +50,23 @@ function AddRecipeForm({
     };
 
     try {
-       await addRecipe(newRecipe);
+      setSubmitting(true);
 
-      setIngredientsData([
-        ...ingredientsData,
-        {
-          recipeName: trimmedName,
-          ingredients: [],
-        },
-      ]);
+      await addRecipe(newRecipe);
+
+      setIngredientsData((previousData) =>
+        previousData.some(
+          (item) => item.recipeName === trimmedName
+        )
+          ? previousData
+          : [
+              ...previousData,
+              {
+                recipeName: trimmedName,
+                ingredients: [],
+              },
+            ]
+      );
 
       setName("");
       setDescription("");
@@ -58,8 +77,18 @@ function AddRecipeForm({
           ? err.message
           : "Unable to add recipe."
       );
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return <p>Please sign in to add recipes.</p>;
+  }
 
   return (
     <form onSubmit={handleSubmit}>
@@ -70,6 +99,7 @@ function AddRecipeForm({
         placeholder="Recipe name"
         value={name}
         onChange={(event) => setName(event.target.value)}
+        required
       />
 
       <input
@@ -79,11 +109,14 @@ function AddRecipeForm({
         onChange={(event) =>
           setDescription(event.target.value)
         }
+        required
       />
 
       {error && <p role="alert">{error}</p>}
 
-      <button type="submit">Add Recipe</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Adding Recipe..." : "Add Recipe"}
+      </button>
     </form>
   );
 }

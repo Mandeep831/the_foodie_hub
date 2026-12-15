@@ -1,4 +1,3 @@
-
 import { ingredientRepository } from "../repositories/ingredientRepository";
 
 import type { RecipeIngredients } from "../data/ingredients";
@@ -15,22 +14,25 @@ class IngredientService {
   }
 
   async addIngredients(
-    recipe: RecipeIngredients
+    recipe: RecipeIngredients,
+    token: string
   ): Promise<RecipeIngredients> {
-    return ingredientRepository.create(recipe);
+    return ingredientRepository.create(recipe, token);
   }
 
   async updateIngredients(
     recipeName: string,
-    recipe: RecipeIngredients
+    recipe: RecipeIngredients,
+    token: string
   ): Promise<RecipeIngredients> {
-    return ingredientRepository.update(recipeName, recipe);
+    return ingredientRepository.update(recipeName, recipe, token);
   }
 
   async removeIngredients(
-    recipeName: string
+    recipeName: string,
+    token: string
   ): Promise<boolean> {
-    return ingredientRepository.delete(recipeName);
+    return ingredientRepository.delete(recipeName, token);
   }
 }
 

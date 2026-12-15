@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { useUser } from "@clerk/react";
 import type { ReviewInput } from "../../repositories/reviewRepository";
 
 interface AddReviewFormProps {
@@ -18,6 +18,8 @@ function AddReviewForm({
   addReview,
   recipes,
 }: AddReviewFormProps) {
+  const { isLoaded, isSignedIn } = useUser();
+
   const [recipeId, setRecipeId] = useState("");
   const [reviewer, setReviewer] = useState("");
   const [rating, setRating] = useState("");
@@ -29,6 +31,11 @@ function AddReviewForm({
     event: React.FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
+
+    if (!isSignedIn) {
+      setError("Please sign in to add a review.");
+      return;
+    }
 
     const selectedRecipe = recipes.find(
       (recipe) => recipe.id === Number(recipeId)
@@ -46,9 +53,9 @@ function AddReviewForm({
 
     const newReview: ReviewInput = {
       recipeId: selectedRecipe.id,
-      reviewer,
+      reviewer: reviewer.trim(),
       rating: Number(rating),
-      comment,
+      comment: comment.trim(),
     };
 
     try {
@@ -72,6 +79,14 @@ function AddReviewForm({
     }
   };
 
+  if (!isLoaded) {
+    return <p>Loading user information...</p>;
+  }
+
+  if (!isSignedIn) {
+    return <p>Please sign in to add a review.</p>;
+  }
+
   return (
     <form onSubmit={handleSubmit}>
       <h3>Add a Review</h3>
@@ -94,7 +109,8 @@ function AddReviewForm({
 
       <input
         type="text"
-        placeholder="Your name"
+        aria-label="Reviewer name"
+        placeholder="Enter your name"
         value={reviewer}
         onChange={(event) =>
           setReviewer(event.target.value)

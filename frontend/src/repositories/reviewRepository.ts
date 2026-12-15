@@ -1,4 +1,3 @@
-
 import type { Review } from "../data/reviews";
 
 const RECIPE_API_URL =
@@ -13,6 +12,7 @@ const API_URL = RECIPE_API_URL.replace(
 interface ApiReview {
   id: number;
   recipeId: number;
+  userId?: string | null;
   reviewer: string;
   rating: number;
   comment: string;
@@ -35,6 +35,7 @@ function mapReview(
 ): Review {
   return {
     id: review.id,
+    userId: review.userId ?? null,
     recipeName: review.recipe?.name ?? recipeName,
     reviewer: review.reviewer,
     rating: review.rating,
@@ -70,12 +71,14 @@ export const reviewRepository = {
 
   async create(
     review: ReviewInput,
-    recipeName: string
+    recipeName: string,
+    token: string
   ): Promise<Review> {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(review),
     });
@@ -90,17 +93,23 @@ export const reviewRepository = {
   async update(
     id: number,
     review: ReviewInput,
-    recipeName: string
+    recipeName: string,
+    token: string
   ): Promise<Review | undefined> {
     const response = await fetch(`${API_URL}/${id}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(review),
     });
 
     if (response.status === 404) return undefined;
+
+    if (response.status === 403) {
+      throw new Error("You can only edit your own reviews");
+    }
 
     if (!response.ok) {
       throw new Error("Failed to update review");
@@ -109,12 +118,22 @@ export const reviewRepository = {
     return mapReview(await response.json(), recipeName);
   },
 
-  async delete(id: number): Promise<boolean> {
+  async delete(
+    id: number,
+    token: string
+  ): Promise<boolean> {
     const response = await fetch(`${API_URL}/${id}`, {
       method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     });
 
     if (response.status === 404) return false;
+
+    if (response.status === 403) {
+      throw new Error("You can only delete your own reviews");
+    }
 
     if (!response.ok) {
       throw new Error("Failed to delete review");

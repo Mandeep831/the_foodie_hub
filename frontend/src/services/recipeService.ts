@@ -6,11 +6,16 @@ export const recipeService = {
     return recipeRepository.getAll();
   },
 
-  async getRecipeById(id: number): Promise<Recipe | undefined> {
+  async getRecipeById(
+    id: number
+  ): Promise<Recipe | undefined> {
     return recipeRepository.getById(id);
   },
 
-  async addRecipe(recipe: Recipe): Promise<Recipe> {
+  async addRecipe(
+    recipe: Recipe,
+    token: string
+  ): Promise<Recipe> {
     const name = recipe.name.trim();
     const description = recipe.description.trim();
 
@@ -22,12 +27,16 @@ export const recipeService = {
       throw new Error("Recipe description is required.");
     }
 
-    return recipeRepository.create({ name, description });
+    return recipeRepository.create(
+      { name, description },
+      token
+    );
   },
 
   async updateRecipe(
     id: number,
-    recipe: Recipe
+    recipe: Recipe,
+    token: string
   ): Promise<Recipe> {
     if (!recipe.name.trim()) {
       throw new Error("Recipe name is required.");
@@ -37,14 +46,21 @@ export const recipeService = {
       throw new Error("Recipe description is required.");
     }
 
-    return recipeRepository.update(id, {
-      ...recipe,
-      name: recipe.name.trim(),
-      description: recipe.description.trim(),
-    });
+    return recipeRepository.update(
+      id,
+      {
+        ...recipe,
+        name: recipe.name.trim(),
+        description: recipe.description.trim(),
+      },
+      token
+    );
   },
 
-  async deleteRecipe(id: number): Promise<boolean> {
-    return recipeRepository.delete(id);
+  async deleteRecipe(
+    id: number,
+    token: string
+  ): Promise<boolean> {
+    return recipeRepository.delete(id, token);
   },
 };

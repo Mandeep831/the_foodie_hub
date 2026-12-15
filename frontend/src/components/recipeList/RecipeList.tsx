@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { useUser } from "@clerk/react";
 import AddRecipeForm from "./AddRecipeForm";
 
 import type { Recipe } from "../../data/recipes";
@@ -34,8 +34,14 @@ function RecipeList({
   activityCount,
   increaseActivity,
 }: RecipeListProps) {
+  const { isLoaded, isSignedIn } = useUser();
+
   const [selectedRecipe, setSelectedRecipe] =
     useState<number | null>(null);
+
+  const [error, setError] = useState("");
+
+  const canManageRecipes = isLoaded && isSignedIn;
 
   return (
     <section className="recipe-list">
@@ -45,17 +51,22 @@ function RecipeList({
 
       <button
         type="button"
-        onClick={() => void increaseActivity()
-        }
+        onClick={() => void increaseActivity()}
       >
         Increase Activity
       </button>
 
-      <AddRecipeForm
-        addRecipe={addRecipe}
-        ingredientsData={ingredientsData}
-        setIngredientsData={setIngredientsData}
-      />
+      {canManageRecipes ? (
+        <AddRecipeForm
+          addRecipe={addRecipe}
+          ingredientsData={ingredientsData}
+          setIngredientsData={setIngredientsData}
+        />
+      ) : isLoaded ? (
+        <p>Please sign in to add or manage recipes.</p>
+      ) : null}
+
+      {error && <p role="alert">{error}</p>}
 
       <div className="recipe-cards">
         {recipes.map((recipe) => {
@@ -96,35 +107,59 @@ function RecipeList({
                     : "View Ingredients"}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeRecipe(recipe.id);
+                {canManageRecipes && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          setError("");
 
-                    setIngredientsData((current) =>
-                      current.filter(
-                        (item) =>
-                          item.recipeName !== recipe.name
-                      )
-                    );
+                          await removeRecipe(recipe.id);
 
-                    setSelectedRecipe(null);
-                  }}
-                >
-                  Remove Recipe
-                </button>
+                          setIngredientsData((current) =>
+                            current.filter(
+                              (item) =>
+                                item.recipeName !== recipe.name
+                            )
+                          );
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateRecipe(recipe.id, {
-                      ...recipe,
-                      description: `${recipe.description}`,
-                    })
-                  }
-                >
-                  Save Recipe
-                </button>
+                          setSelectedRecipe(null);
+                        } catch (error) {
+                          setError(
+                            error instanceof Error
+                              ? error.message
+                              : "Unable to remove recipe."
+                          );
+                        }
+                      }}
+                    >
+                      Remove Recipe
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          setError("");
+
+                          await updateRecipe(recipe.id, {
+                            ...recipe,
+                            description: recipe.description,
+                          });
+                        } catch (error) {
+                          setError(
+                            error instanceof Error
+                              ? error.message
+                              : "Unable to save recipe."
+                          );
+                        }
+                      }}
+                    >
+                      Save Recipe
+                    </button>
+                  </>
+                )}
 
                 {isSelected && (
                   <div className="recipe-details">
