@@ -18,6 +18,8 @@ import {
 } from "react-router-dom";
 
 import RecipeList from "./components/recipeList/RecipeList";
+import PersonalDashboard from "./components/personal/personalDashboard";
+
 import { useRecipes } from "./hooks/useRecipes";
 import { useReviews } from "./hooks/useReviews";
 import { useUserActivity } from "./hooks/useUserActivity";
@@ -49,7 +51,6 @@ function App() {
   const [ingredientsData, setIngredientsData] =
     useState<RecipeIngredients[]>([]);
 
-  // One shared activity counter for all pages
   const { activityCount, increaseActivity } =
     useUserActivity();
 
@@ -61,10 +62,7 @@ function App() {
 
         setIngredientsData(ingredients);
       } catch (error) {
-        console.error(
-          "Failed to load ingredients:",
-          error
-        );
+        console.error("Failed to load ingredients:", error);
       }
     };
 
@@ -75,6 +73,7 @@ function App() {
     <>
       <header>
         <h1>FoodieHub</h1>
+
         <AuthStatus />
 
         <nav>
@@ -85,6 +84,12 @@ function App() {
           <Link to="/reviews">Reviews</Link>
           {" | "}
 
+          <Show when="signed-in">
+            <Link to="/my-foodiehub">My FoodieHub</Link>
+            {" | "}
+            <UserButton />
+          </Show>
+
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button type="button">Login</button>
@@ -94,10 +99,6 @@ function App() {
               <button type="button">Sign Up</button>
             </SignUpButton>
           </Show>
-
-          <Show when="signed-in">
-            <UserButton />
-          </Show>
         </nav>
       </header>
 
@@ -105,9 +106,7 @@ function App() {
         <Routes>
           <Route
             path="/"
-            element={
-              <Navigate to="/recipes" replace />
-            }
+            element={<Navigate to="/recipes" replace />}
           />
 
           <Route
@@ -157,10 +156,13 @@ function App() {
           />
 
           <Route
+            path="/my-foodiehub"
+            element={<PersonalDashboard />}
+          />
+
+          <Route
             path="*"
-            element={
-              <Navigate to="/recipes" replace />
-            }
+            element={<Navigate to="/recipes" replace />}
           />
         </Routes>
       </main>

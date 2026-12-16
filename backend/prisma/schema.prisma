@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -11,8 +12,15 @@ model Recipe {
   id          Int                @id @default(autoincrement())
   name        String
   description String
+  createdById String?
+  creator     User?              @relation("RecipeCreator", fields: [createdById], references: [id], onDelete: SetNull)
   ingredients RecipeIngredient[]
   reviews     Review[]
+  favorites   Favorite[]
+  savedBy     SavedRecipe[]
+  activities  Activity[]
+
+  @@index([createdById])
 }
 
 model Ingredient {
@@ -51,5 +59,50 @@ model User {
   activityCount Int      @default(0)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
   reviews       Review[]
+  recipes       Recipe[]      @relation("RecipeCreator")
+  favorites     Favorite[]
+  savedRecipes  SavedRecipe[]
+  activities    Activity[]
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  recipeId  Int
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+  @@index([recipeId])
+}
+
+model SavedRecipe {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  recipeId  Int
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+  @@index([recipeId])
+}
+
+model Activity {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  recipeId  Int?
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe? @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
 }

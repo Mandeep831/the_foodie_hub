@@ -1,10 +1,9 @@
-
 export interface Recipe {
   id: number;
   name: string;
   description: string;
+  createdById?: string | null;
 }
-
 export const initialRecipes: Recipe[] = [
   {
     id: 1,

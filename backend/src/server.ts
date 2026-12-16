@@ -1,4 +1,3 @@
-
 import recipeRoutes from "./routes/recipeRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import ingredientRoutes from "./routes/ingredientRoutes.js";
@@ -7,6 +6,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { clerkMiddleware, getAuth } from "@clerk/express";
+import personalRoutes from "./routes/personalRoutes.js";
 
 dotenv.config();
 
@@ -94,6 +94,7 @@ app.post("/api/me/activity", async (req, res) => {
 app.use("/api/recipes", recipeRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/ingredients", ingredientRoutes);
+app.use("/api/personal", personalRoutes);
 
 app.get("/", (_req, res) => {
   res.json({ message: "FoodieHub Backend is running!" });
